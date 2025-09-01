@@ -7,10 +7,10 @@ import os
 app = Flask(__name__)
 CORS(app)
 
-# In-memory key store (you can replace this with a database later if needed)
+# Store active keys
 keys = []
 
-# Health check route (for Render and testing)
+# Health check (for Render and quick status check)
 @app.route("/")
 def home():
     return jsonify({"status": "ok", "message": "Server is running"}), 200
@@ -27,7 +27,15 @@ def generate_key():
     keys.append(new_key)
     return jsonify({"key": new_key}), 201
 
-if __name__ == "__main__":
-    port = int(os.environ.get("PORT", 5000))  # Render gives you the PORT
-    app.run(host="0.0.0.0", port=port)
+# Validate a key (login check)
+@app.route("/validate_key", methods=["POST"])
+def validate_key():
+    data = request.get_json()
+    key = data.get("key")
+    if key in keys:
+        return jsonify({"valid": True}), 200
+    return jsonify({"valid": False}), 401
 
+if __name__ == "__main__":
+    port = int(os.environ.get("PORT", 5000))  # Render provides PORT env
+    app.run(host="0.0.0.0", port=port)
